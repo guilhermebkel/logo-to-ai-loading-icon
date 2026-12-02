@@ -10,7 +10,7 @@ This repository is an agent skill, `logo-to-ai-loading-icon`: it turns a brand l
   - `references/`: detailed docs loaded on demand.
   - `assets/examples/`: generated example SVGs, a sample logo and `chat-bubble.html`.
   - `evals/`: test cases (`prompt.md`, `case.yaml`, `graders/`, `files/`).
-- `README.md`, `LICENSE`, `.github/workflows/ci.yml`: repository-level files.
+- `README.md`, `LICENSE`, `.github/workflows/ci.yml` (its `frontmatter` job runs `.github/scripts/check_skills.py`): repository-level files.
 
 ## Releases
 

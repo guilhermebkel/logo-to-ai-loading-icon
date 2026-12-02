@@ -1,36 +1,39 @@
-name: ci
+name: CI
+
 on:
+  pull_request:
   push:
     branches: [main]
-  pull_request:
-  workflow_call:
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# Why: the jobs run in parallel, one per method, and each installs only what it needs.
 jobs:
-  check:
+  frontmatter:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install dependencies
-        run: |
-          pip install -r skills/logo-to-ai-loading-icon/requirements.txt pyyaml
-          playwright install --with-deps chromium
-      - name: Check SKILL.md frontmatter
-        run: |
-          python - <<'PY'
-          import re, sys, yaml
-          text = open("skills/logo-to-ai-loading-icon/SKILL.md", encoding="utf-8").read()
-          fm = yaml.safe_load(re.match(r"---\n(.*?)\n---", text, re.S).group(1))
-          allowed = {"name", "description", "license", "compatibility", "allowed-tools", "metadata"}
-          extra = set(fm) - allowed
-          assert not extra, f"unexpected frontmatter keys: {extra}"
-          assert fm["name"] == "logo-to-ai-loading-icon", fm["name"]
-          assert len(fm["description"]) <= 1024
-          assert all(isinstance(v, str) for v in fm["metadata"].values()), "metadata values must be strings"
-          print("frontmatter ok")
-          PY
+      - run: pip install pyyaml
+      - run: python .github/scripts/check_skills.py 'skills/*/SKILL.md'
+
+  examples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r skills/logo-to-ai-loading-icon/requirements.txt
       - name: Examples are up to date
         working-directory: skills/logo-to-ai-loading-icon
         run: |
@@ -45,6 +48,17 @@ jobs:
       - name: Validate example SVGs
         working-directory: skills/logo-to-ai-loading-icon
         run: python scripts/validate_svg.py assets/examples/*.svg
+
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r skills/logo-to-ai-loading-icon/requirements.txt
+      - run: playwright install --with-deps chromium
       - name: Render a contact sheet
         working-directory: skills/logo-to-ai-loading-icon
         run: python scripts/render_frames.py assets/examples/symbols-hop.svg --duration 1.1 --sheet "$RUNNER_TEMP/sheet.png"
